@@ -38,7 +38,6 @@ class RefusjonVarselConsumer(
     @KafkaListener(topics = [Topics.TILTAK_VARSEL])
     fun konsumer(melding: ConsumerRecord<String, String>) {
         try {
-            if (!unleash.isEnabled("refusjon-klar-i-tiltak-notifikasjon")) return // Switch som gjør motsatt togling på dagens kode i tiltaksgjennomforing-api.
             val refusjonVarselMelding: RefusjonVarselMelding = mapper.readValue(melding.value())
             if (refusjonVarselMelding.varselType != RefusjonVarselType.KLAR) {
                 log.info("AGR: Mottok melding med varseltype ${refusjonVarselMelding.varselType} somn ikke behandles. refusjonId: ${refusjonVarselMelding.refusjonId}. offset: ${melding.offset()}")
