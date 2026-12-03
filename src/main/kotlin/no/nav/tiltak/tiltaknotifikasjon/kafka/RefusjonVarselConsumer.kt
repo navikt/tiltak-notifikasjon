@@ -3,7 +3,6 @@ package no.nav.tiltak.tiltaknotifikasjon.kafka
 import com.expediagroup.graphql.client.spring.GraphQLWebClient
 import com.expediagroup.graphql.client.types.GraphQLClientResponse
 import com.fasterxml.jackson.module.kotlin.readValue
-import io.getunleash.Unleash
 import kotlinx.coroutines.runBlocking
 import no.nav.tiltak.tiltaknotifikasjon.arbeidsgivernotifikasjon.*
 import no.nav.tiltak.tiltaknotifikasjon.arbeidsgivernotifikasjon.graphql.generated.hentsakmedgrupperingsid.HentetSak
@@ -29,7 +28,6 @@ class RefusjonVarselConsumer(
     private val arbeidsgiverRefusjonNotifikasjonRepository: ArbeidsgiverRefusjonNotifikasjonRepository,
     arbeidsgivernotifikasjonProperties: ArbeidsgivernotifikasjonProperties,
     @Qualifier("azureWebClientBuilder") azureWebClientBuilder: WebClient.Builder,
-    private val unleash: Unleash,
 ) {
     private val mapper = jacksonMapper()
     private val log = LoggerFactory.getLogger(javaClass)
