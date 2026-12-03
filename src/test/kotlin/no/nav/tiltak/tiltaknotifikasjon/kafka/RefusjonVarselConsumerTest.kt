@@ -1,9 +1,6 @@
 package no.nav.tiltak.tiltaknotifikasjon.kafka
 
 import com.ninjasquad.springmockk.MockkBean
-import io.getunleash.Unleash
-import io.mockk.every
-import io.mockk.mockk
 import no.nav.tiltak.tiltaknotifikasjon.arbeidsgivernotifikasjon.ArbeidsgiverRefusjonKontaktpersonRepository
 import no.nav.tiltak.tiltaknotifikasjon.arbeidsgivernotifikasjon.ArbeidsgiverRefusjonNotifikasjonRepository
 import no.nav.tiltak.tiltaknotifikasjon.arbeidsgivernotifikasjon.ArbeidsgivernotifikasjonProperties
@@ -33,9 +30,9 @@ import java.util.UUID
  * og wiremock som stub for GraphQL-kallene mot arbeidsgivernotifikasjon (sak/beskjed), på samme måte
  * som f.eks. ArbeidsgiverNotifikasjonServiceTest.
  *
- * RefusjonVarselConsumer og Unleash er kun registrert som Spring-beans i profilene prod-gcp/dev-gcp/dockercompose,
- * så vi kan ikke @Autowired disse under test-containers-profilen. Vi instansierer derfor consumeren manuelt
- * med de autowirede (ekte) repositoriene og en mocket Unleash.
+ * RefusjonVarselConsumer er kun registrert som Spring-bean i profilene prod-gcp/dev-gcp/dockercompose,
+ * så vi kan ikke @Autowired den under test-containers-profilen. Vi instansierer derfor consumeren manuelt
+ * med de autowirede (ekte) repositoriene.
  */
 @SpringBootTest
 @ActiveProfiles("test-containers", "wiremock")
@@ -56,7 +53,6 @@ class RefusjonVarselConsumerTest {
     @MockkBean(relaxed = true)
     lateinit var tiltakNotifikasjonKvitteringProdusent: TiltakNotifikasjonKvitteringProdusent
 
-    private val unleash = mockk<Unleash>()
     private lateinit var consumer: RefusjonVarselConsumer
 
     /** Fast avtaleId som matcher wiremock-stubben for "sak finnes fra før" (se arbeidsgivernotifikasjon-graphql.json) */
@@ -64,13 +60,11 @@ class RefusjonVarselConsumerTest {
 
     @BeforeEach
     fun setup() {
-        every { unleash.isEnabled(any()) } returns true
         consumer = RefusjonVarselConsumer(
             kontaktpersonRepository,
             notifikasjonRepository,
             arbeidsgivernotifikasjonProperties,
             WebClient.builder(),
-            unleash,
         )
     }
 
@@ -114,16 +108,6 @@ class RefusjonVarselConsumerTest {
     /** Kafka tillater null som key selv om ConsumerRecord sin generiske type ikke er nullable. Denne casten omgår Kotlins null-sjekk (erasure) slik at vi kan simulere en melding uten key. */
     @Suppress("UNCHECKED_CAST")
     private fun <T> uncheckedCast(value: Any?): T = value as T
-
-    @Test
-    fun `skal hoppe over konsumering når feature-toggle er avslått`() {
-        every { unleash.isEnabled(any()) } returns false
-        val avtaleId = UUID.randomUUID()
-
-        consumer.konsumer(consumerRecord(melding(avtaleId = avtaleId)))
-
-        assertThat(kontaktpersonRepository.findByAvtaleId(avtaleId)).isNull()
-    }
 
     @ParameterizedTest
     @EnumSource(value = RefusjonVarselType::class, names = ["REVARSEL", "FRIST_FORLENGET", "KORRIGERT"])
@@ -220,8 +204,8 @@ class RefusjonVarselConsumerTest {
 
     @Test
     fun `skal lagre feilet notifikasjon med tomt kafka-key når key mangler`() {
-        val record = consumerRecord(melding(), offset = 321L, key = null)
-        every { unleash.isEnabled(any()) } throws RuntimeException("Unleash er nede")
+        // Ugyldig json fører til exception i konsumer(), slik at feilen lagres med kafka-key fra meldingen.
+        val record = ConsumerRecord<String, String>(Topics.TILTAK_VARSEL, 0, 321L, uncheckedCast(null), "ugyldig json")
 
         consumer.konsumer(record)
 
