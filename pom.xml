@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>3.5.13</version>
+		<version>3.5.16</version>
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>no.nav.tiltak</groupId>
@@ -14,7 +14,7 @@
 	<name>tiltak-notifikasjon</name>
 	<description>Håndtering av notifikasjoner for tiltak håndtert av team tiltak</description>
 	<properties>
-		<java.version>21</java.version>
+		<java.version>25</java.version>
 		<kotlin.version>2.4.21</kotlin.version>
 		<jooq.version>3.21.10</jooq.version>
 		<postgresql.version>42.7.15</postgresql.version>
